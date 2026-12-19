@@ -80,3 +80,56 @@ With a 121-cycle interval, this calculation reproduces the timing of all
 retries. Assuming the rest of the program executes the same instructions
 and the CPU never stalls, both counters should reach **36,408 + 5,098 × 7
 = 72,094**.
+
+## Results for divider 24
+
+Both counters matched the prediction in commit `92ad682`. The UART output
+also matched all 232 bytes of `expected.txt`.
+
+| Metric | Predicted | Measured | Difference |
+| --- | ---: | ---: | ---: |
+| Cycles | 72,094 | 72,094 | 0 |
+| Instructions retired | 72,094 | 72,094 | 0 |
+| Polling retries | 5,098 | 5,098 | 0 |
+
+The retire log shows 5,330 reads of `STATUS` and 232 writes to `TXDATA`.
+That leaves 5,098 retries, up from 1,777 at divider 12. Each retry took
+seven instructions, so the extra polling accounts for the entire increase
+in runtime of **(5,098 − 1,777) × 7 = 23,247 cycles**.
+
+CPI stayed at 1.00 because the CPU kept executing the polling loop while
+the FIFO was full. The SimCtrl run still took 33,624 cycles and retired
+33,624 instructions.
+
+### Experiment Commands
+
+```sh
+cd 1-single-cycle
+d="$PWD/../build/q1-24-CTirhs"
+make sim BUILD="$d" UART_DIVIDER=24 ELF=../build/uart/sw/mycpu/rv32i/strings.elf \
+  SIM_ARGS="+uart-log=$d/uart.txt +retire-log=$d/uart.retire"
+make sim BUILD="$d" UART_DIVIDER=24 ELF=../build/sw/mycpu/rv32i/strings.elf \
+  SIM_ARGS="+uart-log=$d/simctrl.txt +retire-log=$d/simctrl.retire"
+cmp "$d/uart.txt" ../software/programs/strings/expected.txt
+```
+
+## What if we write directly to TXDATA?
+
+Skipping the `STATUS` check would lower `instret` because the CPU would
+no longer run the polling loop. The UART would still need time to send
+each byte. If the FIFO filled up, the CPU would wait on the store itself.
+During that wait, `cycles` would keep increasing while `instret` stayed
+fixed. For this workload, I'd expect `cycles` to exceed `instret` and
+CPI to rise above 1. Removing the polling instructions wouldn't save an
+equal number of cycles.
+
+Suppose the CPU tries to write a byte while the FIFO is full. `DataBus`
+(Exercise 1.7) routes the store to the UART, which keeps `req.ready` and
+`resp.valid` low until it can accept the byte. `MemoryAccess` (Exercise
+1.6) keeps the request active and leaves `done` low. Without a commit,
+`InstructionFetch` (Exercise 1.1) holds the PC at the store.
+
+Once the UART accepts the byte, the store retires and the PC advances.
+Advancing too early would skip a character. Repeating an accepted store
+would print it twice. This is what `T1UartSpec` checks with back-to-back
+writes to `TXDATA` without polling.
