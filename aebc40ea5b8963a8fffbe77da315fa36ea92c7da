@@ -1,0 +1,53 @@
+{
+ "schema": 2,
+ "student": "P76141194",
+ "email": "matthiola020@gmail.com",
+ "head": "aebc40ea5b8963a8fffbe77da315fa36ea92c7da",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "62cc0ba88a677499bd0277fb5f623d7e53d4e5cafcb49a8d8f9db39c426b8e00",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 117,
+   "exercise": "5.1",
+   "quote": "  aw_wait         := (start_write || aw_wait) && !io.axi.aw.ready",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "aw_wait keeps track of a pending write address request. Since start_write may only stay high for one cycle, I use OR to keep the request active until io.axi.aw.ready goes high and the handshake completes. If I used AND instead of OR, the initial value of aw_wait would be zero, so the request could be lost when the slave is not ready."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 341,
+   "exercise": "3.5",
+   "quote": "    }.elsewhen(!mcountinhibit(n) && pulse) {",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "For example, if mcountinhibit(n) is 0, pulse is 1, and the current counter value is 10, the counter increments to 11, assuming there is no CSR write. If I remove the inhibit check, the counter will keep increasing even when it should be paused. The mcountinhibit test in CounterSpec would fail because it expects mcycle to stay unchanged for five cycles after bit 0 is set."
+  }
+ ],
+ "answered_at": "2026-12-19T09:16:09+0800"
+}
