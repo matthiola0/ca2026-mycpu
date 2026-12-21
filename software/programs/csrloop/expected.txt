@@ -1,0 +1,1 @@
+csrloop: sum 28, taken 7
