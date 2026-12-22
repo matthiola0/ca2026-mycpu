@@ -1,0 +1,1 @@
+storecost: RAM and VGA readback passed
