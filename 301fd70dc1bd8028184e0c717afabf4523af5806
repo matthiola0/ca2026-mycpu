@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76141194",
+ "email": "matthiola020@gmail.com",
+ "head": "301fd70dc1bd8028184e0c717afabf4523af5806",
+ "base": "c8d7fede08e810692e44408b33da6982802c3629",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "e6ce4f55528c90d0da396046b9a367230fabdb62d3993fd2348c36e0c4c968b7",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 111,
+   "exercise": null,
+   "quote": "clz5_check8:",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "clz5_check8: is a label, not an instruction, so it reads and writes no registers and generates no machine code. It marks the point where two paths meet: execution jumps here when bnez t1, clz5_check8 is taken, and falls through to here after the addi and slli when it is not.\n\nIf the branch is taken, a0 = 0 and t0 = x. If it is not taken, a0 = 16 and t0 = x << 16. For x ≠ 0, both paths satisfy clz(x) = a0 + clz(t0), so the same code can handle both from this point on.\n\nThe first instruction after the label, srli t1, t0, 24, reads t0 and writes t1.\n\nUnder the calling convention, t0 and t1 are caller-saved, so the routine may overwrite them without saving them. a0 carries both the argument and the return value, so the input is first copied to t0; a0 can then serve as the counter and must hold the result at ret. The routine must preserve sp and s0–s11; this code does not touch them, so nothing needs to be saved. It is also a leaf function: it makes no calls, so ra is never overwritten and does not need to be saved."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 30,
+   "exercise": null,
+   "quote": "    srli a1, a0, 11",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "This line moves bit 11 of the input angle x down to bit 0, and the next andi isolates it as the sign flag a1. A full turn is 4096 and a half turn is 2048, so bit 11 is 1 when the angle is in the second half, where sine is negative. It must come before andi a0, a0, 2047, which clears bit 11.\n\nWithout it, andi a1, a1, 1 reads whatever the caller left in a1, so the sign is unreliable, although the folded value r is still correct.\n\nWith forwarding, one call takes 1 cycle fewer, because there is one less instruction and there was no stall to begin with. On the stalling pipeline, it takes 3 cycles fewer: 1 for the instruction itself, and 2 for the stall while andi waits in ID for srli to write back a1. The wait is only 2 cycles because ID can read the new value in the same cycle that WB writes it."
+  }
+ ],
+ "answered_at": "2026-12-25T00:27:27+0800"
+}
